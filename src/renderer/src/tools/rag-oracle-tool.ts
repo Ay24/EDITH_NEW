@@ -1,10 +1,8 @@
+import { getLMStudioConfig } from '@renderer/config/LMStudioConfig'
+
 export const ingestCodebase = async (dirPath: string): Promise<string> => {
   try {
-    const geminiKey = localStorage.getItem('iris_custom_api_key') || ''
-
-    if (!geminiKey.trim()) {
-      throw new Error('Missing Gemini API Key. Please update it in the Command Center Vault.')
-    }
+    const { baseUrl, embeddingModel } = getLMStudioConfig()
 
     window.dispatchEvent(new CustomEvent('oracle-ingest-start', { detail: { path: dirPath } }))
 
@@ -18,7 +16,8 @@ export const ingestCodebase = async (dirPath: string): Promise<string> => {
 
     const result = await window.electron.ipcRenderer.invoke('ingest-codebase', {
       dirPath,
-      geminiKey
+      lmStudioUrl: baseUrl,
+      embedModel: embeddingModel
     })
 
     if (typeof cleanupListener === 'function') cleanupListener()
@@ -40,21 +39,15 @@ export const ingestCodebase = async (dirPath: string): Promise<string> => {
 
 export const consultOracle = async (query: string): Promise<string> => {
   try {
-    const geminiKey = localStorage.getItem('iris_custom_api_key') || ''
-    const groqKey = localStorage.getItem('iris_groq_api_key') || ''
-
-    if (!geminiKey.trim() || !groqKey.trim()) {
-      throw new Error(
-        'Missing Gemini or Groq API Keys. Please configure them in the Command Center.'
-      )
-    }
+    const { baseUrl, chatModel, embeddingModel } = getLMStudioConfig()
 
     window.dispatchEvent(new CustomEvent('oracle-thinking'))
 
     const result = await window.electron.ipcRenderer.invoke('consult-oracle', {
       query,
-      geminiKey,
-      groqKey
+      lmStudioUrl: baseUrl,
+      chatModel,
+      embedModel: embeddingModel
     })
 
     if (result.success) {
@@ -63,7 +56,7 @@ export const consultOracle = async (query: string): Promise<string> => {
       )
       return `Code Analysis:\n${result.answer}`
     }
-    return `❌ AI failed: ${result.error}`
+    return `❌ Oracle failed: ${result.error}`
   } catch (error) {
     return `❌ System failure: ${String(error)}`
   }

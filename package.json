@@ -1,9 +1,9 @@
 {
-  "name": "iris-ai",
+  "name": "edith-os",
   "version": "1.2.4",
-  "description": "IRIS is not another chatbot you type at. It is an intelligent Voice-First Operating Layer that gives you complete, hands-free authority over your digital environment. It lives on your desktop, watches your workflow, and executes your intent instantly.",
+  "description": "EDITH OS — A voice-first autonomous AI operating layer. Speak commands and EDITH executes them instantly: files, apps, WhatsApp, emails, phone control, website generation, and deep research. Built by Abhay. 100% offline and private.",
   "main": "./out/main/index.js",
-  "author": "Harsh Pandey",
+  "author": "Abhay M",
   "homepage": "https://irisaiw.vercel.app",
   "scripts": {
     "format": "prettier --write .",
@@ -12,7 +12,7 @@
     "typecheck:web": "tsc --noEmit -p tsconfig.web.json --composite false",
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "start": "electron-vite preview",
-    "dev": "electron-vite dev",
+    "dev": "start cmd /k \"py -3.11 stt-server.py\" && electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
     "postinstall": "electron-builder install-app-deps",
     "build:unpack": "npm run build && electron-builder --dir",

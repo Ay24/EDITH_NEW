@@ -41,7 +41,7 @@ export default function registerIpcHandlers({ ipcMain, app }: { ipcMain: IpcMain
         const data = fs.readFileSync(FILE_PATH, 'utf-8')
         const raw = JSON.parse(data)
         return raw.map((m: any) => ({
-          role: m.role === 'iris' ? 'model' : m.role,
+          role: m.role === 'EDITH' ? 'model' : m.role,
           parts: [{ text: m.content }]
         }))
       }

@@ -11,6 +11,7 @@ import {
 import path from 'path'
 import fs from 'fs/promises'
 import fsSync from 'fs'
+import axios from 'axios'
 
 import clipboardy from 'clipboardy'
 import Prism from 'prismjs'
@@ -70,7 +71,7 @@ export default function registerScreenPeeler() {
         <body>
           <div id="hud">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
-            IRIS SP - Select Area to Rip
+            EDITH SP - Select Area to Rip
           </div>
           <div id="selection">
             <div class="corner tl"></div><div class="corner tr"></div>
@@ -386,27 +387,27 @@ export default function registerScreenPeeler() {
           throw new Error('Missing Gemini API Key. Please update it in the Command Center Vault.')
         }
 
-        const response = await fetch(
+        const response = await axios.post(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent?key=${apiKey}`,
           {
-            method: 'POST',
+            contents: [
+              {
+                parts: [
+                  {
+                    text: "Extract text/code. Output ONLY as JSON: {'language': 'javascript/python/etc', 'code': 'extracted text'}. No markdown blocks."
+                  },
+                  { inline_data: { mime_type: 'image/png', data: rawBase64 } }
+                ]
+              }
+            ]
+          },
+          {
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [
-                {
-                  parts: [
-                    {
-                      text: "Extract text/code. Output ONLY as JSON: {'language': 'javascript/python/etc', 'code': 'extracted text'}. No markdown blocks."
-                    },
-                    { inline_data: { mime_type: 'image/png', data: rawBase64 } }
-                  ]
-                }
-              ]
-            })
+            validateStatus: () => true
           }
         )
 
-        const data = await response.json()
+        const data = response.data
         const aiResponse = data.candidates?.[0]?.content?.parts?.[0]?.text
 
         if (aiResponse) {

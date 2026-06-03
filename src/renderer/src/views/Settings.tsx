@@ -39,8 +39,10 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
   const [personality, setPersonality] = useState('')
   const [userName, setUserName] = useState(localStorage.getItem('iris_user_name') || '')
 
-  const [geminiKey, setGeminiKey] = useState(localStorage.getItem('iris_custom_api_key') || '')
-  const [groqKey, setGroqKey] = useState(localStorage.getItem('iris_groq_api_key') || '')
+  const [lmStudioUrl, setLmStudioUrl] = useState(localStorage.getItem('iris_lmstudio_url') || 'http://localhost:1234')
+  const [lmChatModel, setLmChatModel] = useState(localStorage.getItem('iris_lmstudio_model') || 'llama-3.2-3b-instruct')
+  const [lmEmbedModel, setLmEmbedModel] = useState(localStorage.getItem('iris_lmstudio_embed_model') || 'text-embedding-nomic-embed-text-v1.5')
+  const [lmSttModel, setLmSttModel] = useState(localStorage.getItem('iris_lmstudio_stt_model') || 'whisper-1')
   const [hfKey, setHfKey] = useState(localStorage.getItem('iris_hf_api_key') || '')
   const [tailvyKey, setTailvyKey] = useState(localStorage.getItem('iris_tailvy_api_key') || '')
 
@@ -134,19 +136,13 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
   }
 
   const saveApiKeys = async () => {
-    localStorage.setItem('iris_custom_api_key', geminiKey)
-    localStorage.setItem('iris_groq_api_key', groqKey)
+    localStorage.setItem('iris_lmstudio_url', lmStudioUrl)
+    localStorage.setItem('iris_lmstudio_model', lmChatModel)
+    localStorage.setItem('iris_lmstudio_embed_model', lmEmbedModel)
+    localStorage.setItem('iris_lmstudio_stt_model', lmSttModel)
     localStorage.setItem('iris_hf_api_key', hfKey)
     localStorage.setItem('iris_tailvy_api_key', tailvyKey)
-
-    if (window.electron?.ipcRenderer) {
-      try {
-        await window.electron.ipcRenderer.invoke('secure-save-keys', { groqKey, geminiKey })
-      } catch (e) {}
-    }
-    alert(
-      'All Neural Uplinks (API Keys) secured locally and in OS Vault. Restart AI modules to apply.'
-    )
+    alert('LM Studio config saved. Restart EDITH to apply new model settings.')
   }
 
   const currentWordCount = personality
@@ -403,7 +399,7 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
                   <textarea
                     value={personality}
                     onChange={handlePersonalityChange}
-                    placeholder="Define who IRIS is. Example: 'You are a sassy, highly technical assistant...'"
+                    placeholder="Define who EDITH is. Example: 'You are a sassy, highly technical assistant...'"
                     className="bg-[#050505] border border-white/10 rounded-lg p-4 text-sm text-zinc-200 h-32 resize-none focus:border-white/30 outline-none transition-all scrollbar-small"
                   />
                 </div>
@@ -438,7 +434,7 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
                     </span>
                     {isSystemActive && (
                       <span className="text-[10px] text-red-400 font-mono tracking-widest flex items-center gap-1 bg-red-500/10 px-2 py-1 rounded border border-red-500/20">
-                        <RiLock2Line /> LOCKED AS IRIS IS CONNECTED
+                        <RiLock2Line /> LOCKED AS EDITH IS CONNECTED
                       </span>
                     )}
                   </div>
@@ -494,61 +490,91 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div className="flex flex-col gap-2">
-                      <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
-                        <RiBrainLine size={14} /> Gemini Pro Core
-                      </label>
-                      <div className={inputContainerClass}>
-                        <input
-                          type="password"
-                          value={geminiKey}
-                          onChange={(e) => setGeminiKey(e.target.value)}
-                          placeholder="AIzaSy_..."
-                          className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col gap-2">
-                      <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
-                        <RiCpuLine size={14} /> Groq Fast Inferencing
-                      </label>
-                      <div className={inputContainerClass}>
-                        <input
-                          type="password"
-                          value={groqKey}
-                          onChange={(e) => setGroqKey(e.target.value)}
-                          placeholder="gsk_..."
-                          className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
-                        />
-                      </div>
-                    </div>
-
                     <div className="flex flex-col gap-2 md:col-span-2">
                       <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
-                        <RiCloudLine size={14} /> Hugging Face Vision
+                        <RiCpuLine size={14} /> LM Studio Server URL
+                      </label>
+                      <div className={inputContainerClass}>
+                        <input
+                          type="text"
+                          value={lmStudioUrl}
+                          onChange={(e) => setLmStudioUrl(e.target.value)}
+                          placeholder="http://localhost:1234"
+                          className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
+                        <RiBrainLine size={14} /> Chat / Reasoning Model
+                      </label>
+                      <div className={inputContainerClass}>
+                        <input
+                          type="text"
+                          value={lmChatModel}
+                          onChange={(e) => setLmChatModel(e.target.value)}
+                          placeholder="e.g. llama-3.2-3b-instruct"
+                          className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
+                        <RiCloudLine size={14} /> Embedding Model (RAG)
+                      </label>
+                      <div className={inputContainerClass}>
+                        <input
+                          type="text"
+                          value={lmEmbedModel}
+                          onChange={(e) => setLmEmbedModel(e.target.value)}
+                          placeholder="e.g. nomic-embed-text-v1.5"
+                          className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
+                        <RiUserVoiceLine size={14} /> STT / Whisper Model (Voice Input)
+                      </label>
+                      <div className={inputContainerClass}>
+                        <input
+                          type="text"
+                          value={lmSttModel}
+                          onChange={(e) => setLmSttModel(e.target.value)}
+                          placeholder="e.g. whisper-1"
+                          className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col gap-2">
+                      <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
+                        <RiCloudLine size={14} /> HuggingFace Key (Image Gen — Optional)
                       </label>
                       <div className={inputContainerClass}>
                         <input
                           type="password"
                           value={hfKey}
                           onChange={(e) => setHfKey(e.target.value)}
-                          placeholder="hf_..."
+                          placeholder="hf_... (optional)"
                           className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
                         />
                       </div>
                     </div>
 
-                    <div className="flex flex-col gap-2 md:col-span-2">
+                    <div className="flex flex-col gap-2">
                       <label className="text-[10px] text-zinc-400 font-mono tracking-widest uppercase flex items-center gap-2">
-                        <RiPlugLine size={14} /> Tailvy Builder Agent
+                        <RiPlugLine size={14} /> Tavily Web Search (Deep Research — Optional)
                       </label>
                       <div className={inputContainerClass}>
                         <input
                           type="password"
                           value={tailvyKey}
                           onChange={(e) => setTailvyKey(e.target.value)}
-                          placeholder="tlv_..."
+                          placeholder="tvly_... (optional)"
                           className="bg-transparent border-none outline-none text-sm font-mono text-zinc-100 w-full placeholder:text-zinc-700"
                         />
                       </div>
@@ -559,7 +585,7 @@ const SettingsView = ({ isSystemActive }: SettingsProps) => {
                     <RiShieldKeyholeLine className="text-zinc-500 shrink-0 mt-0.5" size={16} />
                     <p className="text-[10px] text-zinc-400 font-mono leading-relaxed">
                       [SECURITY NOTICE]: All API keys are encrypted and stored strictly in your
-                      local OS. IRIS does not transmit these keys to any centralized server. You
+                      local OS. EDITH does not transmit these keys to any centralized server. You
                       maintain full ownership and billing control over your provider endpoints.
                     </p>
                   </div>

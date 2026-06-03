@@ -13,13 +13,15 @@ import {
   RiPulseLine,
   RiWifiLine,
   RiServerLine,
-  RiEarthLine
+  RiEarthLine,
+  RiSendPlaneFill
 } from 'react-icons/ri'
 import { FaMemory } from 'react-icons/fa6'
 import { GiTinker } from 'react-icons/gi'
 import { HiComputerDesktop } from 'react-icons/hi2'
 import * as faceapi from 'face-api.js'
 import { VisionMode } from '@renderer/IndexRoot'
+import { irisService } from '@renderer/services/Iris-voice-ai'
 
 interface IrisProps {
   isSystemActive: boolean
@@ -65,12 +67,41 @@ export default function DashboardView({
   const faceScanInterval = useRef<NodeJS.Timeout | null>(null)
 
   const [modelsLoaded, setModelsLoaded] = useState(false)
-
+  const [textInput, setTextInput] = useState('')
   const [networkStats, setNetworkStats] = useState({ ping: 24, rate: 1.2, tx: 40, rx: 60 })
+  const [whatsappPending, setWhatsappPending] = useState<{ name: string; message: string } | null>(null)
+
+  // Import resolveWhatsAppConfirmation dynamically to avoid circular deps
+  const resolveWa = async (confirmed: boolean) => {
+    const { resolveWhatsAppConfirmation } = await import('@renderer/services/IrisLocalService')
+    resolveWhatsAppConfirmation(confirmed)
+    setWhatsappPending(null)
+  }
+
+  const handleTextSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!textInput.trim() || !isSystemActive) return
+    irisService.sendTextMessage(textInput)
+    setTextInput('')
+  }
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight
   }, [chatHistory])
+
+  // Listen for WhatsApp pending events
+  useEffect(() => {
+    const onPending = (e: any) => setWhatsappPending({ name: e.detail.name, message: e.detail.message })
+    const onCancel = () => setWhatsappPending(null)
+    window.addEventListener('whatsapp-pending', onPending)
+    window.addEventListener('whatsapp-cancelled', onCancel)
+    window.addEventListener('whatsapp-sending', onCancel)
+    return () => {
+      window.removeEventListener('whatsapp-pending', onPending)
+      window.removeEventListener('whatsapp-cancelled', onCancel)
+      window.removeEventListener('whatsapp-sending', onCancel)
+    }
+  }, [])
 
   useEffect(() => {
     if (!isSystemActive) {
@@ -85,7 +116,7 @@ export default function DashboardView({
         tx: Math.floor(Math.random() * 100),
         rx: Math.floor(Math.random() * 100)
       })
-    }, 1700)
+    }, 5000)
 
     return () => clearInterval(interval)
   }, [isSystemActive])
@@ -116,6 +147,8 @@ export default function DashboardView({
       if (faceScanInterval.current) clearInterval(faceScanInterval.current)
 
       faceScanInterval.current = setInterval(async () => {
+        if ((faceScanInterval as any).__detecting) return
+        ;(faceScanInterval as any).__detecting = true
         const video = videoElementRef.current
         const canvas = canvasRef.current
         if (!video || !canvas || video.readyState !== 4 || video.videoWidth === 0) return
@@ -546,6 +579,54 @@ export default function DashboardView({
               ))
             )}
           </div>
+
+          {/* WhatsApp Confirmation Card */}
+          {whatsappPending && (
+            <div className="mt-2 p-3 rounded-xl border border-emerald-500/40 bg-emerald-950/30 animate-pulse-once">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-lg">💬</span>
+                <span className="text-[9px] font-bold tracking-widest text-emerald-400">WHATSAPP — CONFIRM SEND</span>
+              </div>
+              <div className="text-[10px] text-zinc-300 font-mono mb-1">
+                <span className="text-emerald-500">To: </span>{whatsappPending.name}
+              </div>
+              <div className="text-[10px] text-zinc-300 font-mono mb-3 bg-black/30 rounded-lg p-2 border border-white/5">
+                "{whatsappPending.message}"
+              </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => resolveWa(true)}
+                  className="flex-1 py-1.5 rounded-lg bg-emerald-500 text-black text-[10px] font-bold tracking-widest hover:bg-emerald-400 transition-all cursor-pointer"
+                >
+                  ✓ SEND IT
+                </button>
+                <button
+                  onClick={() => resolveWa(false)}
+                  className="flex-1 py-1.5 rounded-lg bg-zinc-800 text-zinc-400 text-[10px] font-bold tracking-widest hover:bg-red-900/40 hover:text-red-400 border border-zinc-700 transition-all cursor-pointer"
+                >
+                  ✕ CANCEL
+                </button>
+              </div>
+            </div>
+          )}
+
+          <form onSubmit={handleTextSubmit} className="mt-3 pt-3 border-t border-white/10 flex items-center gap-2">
+            <input
+              type="text"
+              value={textInput}
+              onChange={(e) => setTextInput(e.target.value)}
+              disabled={!isSystemActive}
+              placeholder={isSystemActive ? 'Type a command...' : 'System Offline'}
+              className="flex-1 bg-black/40 border border-emerald-900/50 rounded-lg px-3 py-2 text-xs font-mono text-emerald-400 focus:outline-none focus:border-emerald-500/50 placeholder:text-emerald-900/50 transition-all disabled:opacity-50"
+            />
+            <button
+              type="submit"
+              disabled={!isSystemActive || !textInput.trim()}
+              className="p-2 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500 hover:text-black border border-emerald-500/30 rounded-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
+            >
+              <RiSendPlaneFill size={16} />
+            </button>
+          </form>
         </div>
       </div>
     </div>

@@ -7,7 +7,6 @@ import {
   globalShortcut,
   screen,
   session,
-  safeStorage,
   systemPreferences,
   dialog
 } from 'electron'
@@ -49,16 +48,18 @@ import registerScreenPeeler from './handlers/ScreenPeeler-handler'
 import registerPhantomKeyboard from './handlers/PhantomControl-handler'
 import registerSecurityVault from './security/Security'
 import registerLockSystem from './security/lock-system'
+import registerCognitiveMemory from './logic/cognitive-memory'
+import registerProcessingWindow from './logic/processing-window'
 import { autoUpdater } from 'electron-updater'
 
 app.commandLine.appendSwitch('use-fake-ui-for-media-stream')
 
 if (process.defaultApp) {
   if (process.argv.length >= 2) {
-    app.setAsDefaultProtocolClient('iris', process.execPath, [path.resolve(process.argv[1])])
+    app.setAsDefaultProtocolClient('EDITH', process.execPath, [path.resolve(process.argv[1])])
   }
 } else {
-  app.setAsDefaultProtocolClient('iris')
+  app.setAsDefaultProtocolClient('EDITH')
 }
 
 const gotTheLock = app.requestSingleInstanceLock()
@@ -118,7 +119,7 @@ app.on('second-instance', (event, commandLine) => {
   if (mainWindow) {
     if (mainWindow.isMinimized()) mainWindow.restore()
     mainWindow.focus()
-    const url = commandLine.find((arg) => arg.startsWith('iris://'))
+    const url = commandLine.find((arg) => arg.startsWith('EDITH://'))
     if (url) {
       mainWindow.webContents.send('oauth-callback', url)
     }
@@ -228,24 +229,12 @@ app.whenReady().then(() => {
     }
   }
 
-  ipcMain.handle('secure-save-keys', async (_, { groqKey, geminiKey }) => {
+  // LM Studio needs no secret keys — just URL and model name stored in localStorage.
+  // These handlers are kept for backward compatibility but store LM Studio config.
+  ipcMain.handle('secure-save-keys', async (_, { lmStudioUrl, chatModel }) => {
     try {
-      let groqEncrypted, geminiEncrypted
-
-      if (safeStorage.isEncryptionAvailable()) {
-        groqEncrypted = safeStorage.encryptString(groqKey).toString('base64')
-        geminiEncrypted = safeStorage.encryptString(geminiKey).toString('base64')
-      } else {
-        groqEncrypted = Buffer.from(groqKey).toString('base64')
-        geminiEncrypted = Buffer.from(geminiKey).toString('base64')
-      }
-
-      const secureData = {
-        groq: groqEncrypted,
-        gemini: geminiEncrypted
-      }
-
-      fs.writeFileSync(secureConfigPath, JSON.stringify(secureData))
+      const data = { lmStudioUrl: lmStudioUrl || 'http://localhost:1234', chatModel: chatModel || '' }
+      fs.writeFileSync(secureConfigPath, JSON.stringify(data))
       return { success: true }
     } catch (error: any) {
       return { success: false, error: error.message }
@@ -253,27 +242,16 @@ app.whenReady().then(() => {
   })
 
   ipcMain.handle('secure-get-keys', async () => {
-    if (!fs.existsSync(secureConfigPath)) return null
+    if (!fs.existsSync(secureConfigPath)) return { lmStudioUrl: 'http://localhost:1234', chatModel: '' }
     try {
-      const data = JSON.parse(fs.readFileSync(secureConfigPath, 'utf8'))
-      let groqKey, geminiKey
-
-      if (safeStorage.isEncryptionAvailable()) {
-        groqKey = safeStorage.decryptString(Buffer.from(data.groq, 'base64'))
-        geminiKey = safeStorage.decryptString(Buffer.from(data.gemini, 'base64'))
-      } else {
-        groqKey = Buffer.from(data.groq, 'base64').toString('utf8')
-        geminiKey = Buffer.from(data.gemini, 'base64').toString('utf8')
-      }
-
-      return { groqKey, geminiKey }
-    } catch (err) {
-      return null
+      return JSON.parse(fs.readFileSync(secureConfigPath, 'utf8'))
+    } catch {
+      return { lmStudioUrl: 'http://localhost:1234', chatModel: '' }
     }
   })
 
   ipcMain.handle('check-keys-exist', () => {
-    return fs.existsSync(secureConfigPath)
+    return true // LM Studio is always available if running locally
   })
 
   session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
@@ -294,13 +272,15 @@ app.whenReady().then(() => {
 
   app.on('open-url', (event, url) => {
     event.preventDefault()
-    if (mainWindow && url.startsWith('iris://')) {
+    if (mainWindow && url.startsWith('EDITH://')) {
       mainWindow.webContents.send('oauth-callback', url)
     }
   })
 
   registerLockSystem()
   registerSecurityVault()
+  registerProcessingWindow(ipcMain)
+  registerCognitiveMemory(ipcMain)
   registerPhantomKeyboard()
   registerScreenPeeler()
   registerDropZoneControl(ipcMain)
@@ -332,6 +312,43 @@ app.whenReady().then(() => {
   registerFileScanner(ipcMain)
   registerSystemHandlers(ipcMain)
   registerIpcHandlers({ ipcMain, app })
+
+  ipcMain.handle('get-app-version', () => app.getVersion())
+
+  // ── Direct YouTube video player (opens URL directly in a BrowserWindow) ──
+  let youtubePlayerWindow: BrowserWindow | null = null
+  ipcMain.handle('play-youtube-direct', async (_e, videoUrl: string) => {
+    try {
+      if (youtubePlayerWindow && !youtubePlayerWindow.isDestroyed()) {
+        youtubePlayerWindow.loadURL(videoUrl)
+        youtubePlayerWindow.focus()
+        return { success: true }
+      }
+      youtubePlayerWindow = new BrowserWindow({
+        width: 1280,
+        height: 760,
+        autoHideMenuBar: true,
+        webPreferences: { nodeIntegration: false, contextIsolation: true, webSecurity: false }
+      })
+      await youtubePlayerWindow.loadURL(videoUrl)
+      youtubePlayerWindow.show()
+      youtubePlayerWindow.on('closed', () => { youtubePlayerWindow = null })
+      return { success: true }
+    } catch (e: any) {
+      return { success: false, error: e.message }
+    }
+  })
+  
+  ipcMain.handle('create-directory', async (_, folderPath: string) => {
+    try {
+      if (!fs.existsSync(folderPath)) {
+        fs.mkdirSync(folderPath, { recursive: true })
+      }
+      return { success: true }
+    } catch (err: any) {
+      return { success: false, error: err.message }
+    }
+  })
 
   ipcMain.handle('get-screen-source', async () => {
     const sources = await desktopCapturer.getSources({ types: ['screen'] })

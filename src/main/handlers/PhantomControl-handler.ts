@@ -11,6 +11,7 @@ import { keyboard, Key } from '@nut-tree-fork/nut-js'
 import path from 'path'
 import fs from 'fs/promises'
 import fsSync from 'fs'
+import axios from 'axios'
 
 let phantomWindow: BrowserWindow | null = null
 
@@ -224,67 +225,63 @@ export default function registerPhantomKeyboard() {
         if (phantomWindow) {
           phantomWindow.webContents.send(
             'phantom-error',
-            'CRITICAL: Missing Gemini API Key.\nPlease launch the main IRIS Dashboard and update your Command Center Vault.'
+            'CRITICAL: Missing Gemini API Key.\nPlease launch the main EDITH Dashboard and update your Command Center Vault.'
           )
         }
         return
       }
 
-      const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:streamGenerateContent?alt=sse&key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
-                  {
-                    text: `You are Phantom, an inline code generator. Output ONLY the raw text or code requested. NO markdown formatting blocks like \`\`\`python. NO conversational text. Just the exact string.\n\nRequest: ${promptText}`
-                  }
-                ]
-              }
-            ]
-          })
-        }
-      )
+      const response = await axios({
+        method: 'POST',
+        url: `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:streamGenerateContent?alt=sse&key=${apiKey}`,
+        data: {
+          contents: [
+            {
+              parts: [
+                {
+                  text: `You are Phantom, an inline code generator. Output ONLY the raw text or code requested. NO markdown formatting blocks like \`\`\`python. NO conversational text. Just the exact string.\n\nRequest: ${promptText}`
+                }
+              ]
+            }
+          ]
+        },
+        responseType: 'stream',
+        validateStatus: () => true
+      })
 
-      if (!response.body) throw new Error('ReadableStream not supported.')
+      if (response.status !== 200) throw new Error('API request failed.')
 
-      const reader = response.body.getReader()
-      const decoder = new TextDecoder('utf-8')
       let fullGeneratedText = ''
       let buffer = ''
 
-      while (true) {
-        const { done, value } = await reader.read()
-        if (done) break
-
-        buffer += decoder.decode(value, { stream: true })
-
+      response.data.on('data', (chunk: Buffer) => {
+        buffer += chunk.toString('utf8')
         const lines = buffer.split('\n')
         buffer = lines.pop() || ''
-
+        
         for (const line of lines) {
-          if (line.startsWith('data: ')) {
-            const dataStr = line.slice(6)
-            if (dataStr === '[DONE]') continue
+          if (!line.startsWith('data: ')) continue
+          const dataStr = line.slice(6)
+          if (dataStr === '[DONE]') continue
+          
+          try {
+            const parsed = JSON.parse(dataStr)
+            const textChunk = parsed.candidates?.[0]?.content?.parts?.[0]?.text || ''
 
-            try {
-              const parsed = JSON.parse(dataStr)
-              const textChunk = parsed.candidates?.[0]?.content?.parts?.[0]?.text || ''
-
-              if (textChunk) {
-                fullGeneratedText += textChunk
-                if (phantomWindow) {
-                  phantomWindow.webContents.send('phantom-stream-chunk', textChunk)
-                }
+            if (textChunk) {
+              fullGeneratedText += textChunk
+              if (phantomWindow) {
+                phantomWindow.webContents.send('phantom-stream-chunk', textChunk)
               }
-            } catch (e) {
             }
-          }
+          } catch (e) {}
         }
-      }
+      })
+
+      await new Promise((resolve, reject) => {
+        response.data.on('end', () => resolve(null))
+        response.data.on('error', reject)
+      })
 
 
       await sleep(400)

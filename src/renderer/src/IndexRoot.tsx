@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import MiniOverlay from './components/MiniOverlay'
 import { irisService } from './services/Iris-voice-ai'
 import { getScreenSourceId } from './hooks/CaptureDesktop'
-import IRIS from './UI/IRIS'
+import EDITH from './UI/IRIS'
 import TerminalOverlay from './components/TerminalOverlay'
 import LeafletMapWidget from './Widgets/MapView'
 import ImageWidget from './Widgets/ImageWidget'
@@ -16,6 +16,7 @@ import ResearchWidget from './Widgets/DeepResearch'
 import SemanticWidget from './Widgets/SematicSearch'
 import SmartDropZonesWidget from './Widgets/SmartZoneWidget'
 import TitleBar from './components/Titlebar'
+import ApprovalGate from './components/ApprovalGate'
 
 export type VisionMode = 'camera' | 'screen' | 'none'
 
@@ -121,6 +122,9 @@ const IndexRoot = () => {
       setVisionMode(mode)
       setIsVideoOn(true)
 
+      // Enable vision on the AI service (auto-loads vision model if needed)
+      await irisService.enableVision()
+
       startAIProcessing()
 
       stream.getVideoTracks()[0].onended = () => stopVision()
@@ -129,7 +133,7 @@ const IndexRoot = () => {
     }
   }
 
-  const stopVision = () => {
+  const stopVision = async () => {
     setIsVideoOn(false)
     setVisionMode('none')
 
@@ -146,6 +150,9 @@ const IndexRoot = () => {
       clearInterval(aiIntervalRef.current)
       aiIntervalRef.current = null
     }
+
+    // Disable vision on the AI service (may swap to lighter model)
+    await irisService.disableVision()
   }
 
   const startAIProcessing = () => {
@@ -153,7 +160,8 @@ const IndexRoot = () => {
 
     aiIntervalRef.current = setInterval(() => {
       const vid = processingVideoRef.current
-      if (vid && vid.readyState === 4 && irisService.socket?.readyState === WebSocket.OPEN) {
+      // Use isConnected check instead of WebSocket (local mode has no socket)
+      if (vid && vid.readyState === 4 && irisService.isConnected) {
         const canvas = document.createElement('canvas')
         canvas.width = 800
         canvas.height = 450
@@ -188,7 +196,7 @@ const IndexRoot = () => {
     <div className="flex flex-col h-screen w-screen bg-black overflow-hidden relative border border-emerald-500/20 rounded-xl">
       <TitleBar />
       <div className="flex-1 relative">
-        <IRIS
+        <EDITH
           isSystemActive={isSystemActive}
           toggleSystem={toggleSystem}
           isMicMuted={isMicMuted}
@@ -212,6 +220,7 @@ const IndexRoot = () => {
       <TerminalOverlay />
       <LiveCodingWidget />
       <ResearchWidget />
+      <ApprovalGate />
     </div>
   )
 }

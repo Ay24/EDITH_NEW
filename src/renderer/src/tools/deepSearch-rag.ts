@@ -1,14 +1,18 @@
+import { getLMStudioConfig } from '@renderer/config/LMStudioConfig'
+
 export const runDeepResearch = async (query: string): Promise<string> => {
   try {
     window.dispatchEvent(new CustomEvent('deep-research-start', { detail: { query } }))
 
+    const { baseUrl, chatModel } = getLMStudioConfig()
+    // Tavily is optional — pass empty string if not configured
     const tavilyKey = localStorage.getItem('iris_tailvy_api_key') || ''
-    const groqKey = localStorage.getItem('iris_groq_api_key') || ''
 
     const result = await window.electron.ipcRenderer.invoke('execute-deep-research', {
       query,
       tavilyKey,
-      groqKey
+      lmStudioUrl: baseUrl,
+      chatModel
     })
 
     if (result.success) {
@@ -17,14 +21,12 @@ export const runDeepResearch = async (query: string): Promise<string> => {
           detail: { success: true, summary: result.summary }
         })
       )
-      return `✅ Research complete. Here is a summary of the data so you can inform the user: ${result.summary}`
+      return `✅ Research complete. Summary: ${result.summary}`
     }
 
     window.dispatchEvent(new CustomEvent('deep-research-done', { detail: { success: false } }))
     return `❌ Research failed: ${result.error}`
   } catch (error) {
-    alert(`System failure during deep research: ${String(error)}`)
     return `❌ System failure: ${String(error)}`
   }
 }
-

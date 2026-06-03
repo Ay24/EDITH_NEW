@@ -1,5 +1,6 @@
 import { IpcMain } from 'electron'
 import { exec } from 'child_process'
+import axios from 'axios'
 
 export default function registerLocationHandlers(ipcMain: IpcMain) {
   ipcMain.removeHandler('get-live-location')
@@ -25,10 +26,10 @@ export default function registerLocationHandlers(ipcMain: IpcMain) {
       if (osLocation && osLocation.includes(',')) {
         const [lat, lon] = osLocation.split(',')
 
-        const geoRes = await fetch(
+        const geoRes = await axios.get(
           `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`
         )
-        const geoData = await geoRes.json()
+        const geoData = geoRes.data
 
         return {
           city: geoData.city || geoData.locality,
@@ -43,8 +44,8 @@ export default function registerLocationHandlers(ipcMain: IpcMain) {
 
       
 
-      const ipRes = await fetch('http://ip-api.com/json/')
-      const ipData = await ipRes.json()
+      const ipRes = await axios.get('http://ip-api.com/json/')
+      const ipData = ipRes.data
 
       if (ipData.status === 'success') {
         return {

@@ -41,7 +41,7 @@ interface IrisProps {
 
 const glassPanel = 'bg-zinc-950/40 backdrop-blur-xl border border-white/5 rounded-2xl shadow-xl'
 
-const IRIS = (props: IrisProps) => {
+const EDITH = (props: IrisProps) => {
   const [activeTab, setActiveTab] = useState('DASHBOARD')
   const [stats, setStats] = useState<any>(null)
   const [time, setTime] = useState<Date>(new Date())
@@ -80,7 +80,7 @@ const IRIS = (props: IrisProps) => {
         <div className="hidden lg:flex items-center gap-3">
           <RiShieldFlashLine className="text-emerald-500 text-xl animate-pulse" />
           <div className="flex flex-col leading-none">
-            <span className="font-black tracking-[0.2em] text-sm text-zinc-100">IRIS AI</span>
+            <span className="font-black tracking-[0.2em] text-sm text-zinc-100">EDITH OS</span>
             <span className="text-[11px] font-mono text-emerald-500/60 tracking-widest">
               NEURAL INTERFACE
             </span>
@@ -206,4 +206,4 @@ const IRIS = (props: IrisProps) => {
   )
 }
 
-export default IRIS
+export default EDITH

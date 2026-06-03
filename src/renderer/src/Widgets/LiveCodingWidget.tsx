@@ -12,13 +12,13 @@ export default function LiveCodingWidget() {
 
   useEffect(() => {
     if (monaco) {
-      monaco.editor.defineTheme('iris-dark', {
+      monaco.editor.defineTheme('EDITH-dark', {
         base: 'vs-dark',
         inherit: true,
         rules: [{ token: 'comment', foreground: '10b981', fontStyle: 'italic' }],
         colors: { 'editor.background': '#00000000' }
       })
-      monaco.editor.setTheme('iris-dark')
+      monaco.editor.setTheme('EDITH-dark')
     }
   }, [monaco])
 
@@ -29,22 +29,17 @@ export default function LiveCodingWidget() {
       setIsVisible(true)
       setIsGenerating(true)
 
-      const geminiKey = localStorage.getItem('iris_custom_api_key') || ''
+      // Use LM Studio — no Gemini key needed
+      const lmStudioUrl = localStorage.getItem('iris_lmstudio_url') || 'http://192.168.56.1:1234'
+      const chatModel = localStorage.getItem('iris_lmstudio_model') || 'llama-3.2-3b-instruct'
 
-      if (!geminiKey.trim()) {
-        setCode(
-          '// ❌ SYSTEM ERROR: Missing Gemini API Key.\n// Please configure it in the Command Center Vault (Settings Tab).'
-        )
-        setIsGenerating(false)
-        return
-      }
-
-      setCode('// Initializing IRIS Neural Forge...\n')
+      setCode('// EDITH Neural Forge — Connecting to LM Studio...\n')
 
       const result = await window.electron.ipcRenderer.invoke('start-live-coding', {
         prompt,
         filename: file_name,
-        geminiKey
+        lmStudioUrl,
+        chatModel
       })
 
       if (result.success) setFilePath(result.filePath)
@@ -106,7 +101,7 @@ export default function LiveCodingWidget() {
           <Editor
             height="100%"
             language={filename.endsWith('.py') ? 'python' : 'typescript'}
-            theme="iris-dark"
+            theme="EDITH-dark"
             value={code}
             options={{
               readOnly: true,

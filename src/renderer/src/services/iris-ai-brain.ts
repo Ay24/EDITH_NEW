@@ -3,11 +3,11 @@ export interface ChatMessage {
   parts: [{ text: string }]
 }
 
-export const saveMessage = async (role: 'user' | 'model' | 'iris', text: string) => {
+export const saveMessage = async (role: 'user' | 'model' | 'EDITH', text: string) => {
   try {
     if (!text) return
 
-    const safeRole = role === 'iris' ? 'model' : role
+    const safeRole = role === 'EDITH' ? 'model' : role
 
     await window.electron.ipcRenderer.invoke('add-message', {
       role: safeRole,

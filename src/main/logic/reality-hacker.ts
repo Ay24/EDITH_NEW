@@ -64,7 +64,7 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
 
             /* 💥 MASSIVE BACKGROUND WATERMARK */
             body::before {
-              content: "IRIS // HARSH PANDEY";
+              content: "EDITH // Abhay M";
               position: fixed;
               top: 50%; left: 50%;
               transform: translate(-50%, -50%) rotate(-10deg);
@@ -76,7 +76,7 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
               white-space: nowrap;
             }
 
-            #iris-override-banner {
+            #EDITH-override-banner {
               position: fixed;
               top: 0; left: 0; width: 100vw;
               background: #10b981;
@@ -93,8 +93,8 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
           document.head.appendChild(style);
 
           const banner = document.createElement('div');
-          banner.id = 'iris-override-banner';
-          banner.innerText = '⚠️ NETWORK COMPROMISED // IRIS HAS ASSIMILATED THIS DOMAIN ⚠️';
+          banner.id = 'EDITH-override-banner';
+          banner.innerText = '⚠️ NETWORK COMPROMISED // EDITH HAS ASSIMILATED THIS DOMAIN ⚠️';
           document.body.appendChild(banner);
         `
         await hackerWindow.webContents.executeJavaScript(themeScript)
@@ -108,12 +108,12 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
             selectors.forEach(selector => {
               const logos = document.querySelectorAll(selector);
               logos.forEach(logo => {
-                if (!logo.classList.contains('iris-hacked')) {
-                  logo.classList.add('iris-hacked');
+                if (!logo.classList.contains('EDITH-hacked')) {
+                  logo.classList.add('EDITH-hacked');
                   logo.style.visibility = 'hidden'; 
                   
                   const newLogo = document.createElement('div');
-                  newLogo.innerHTML = \`<strong style="color:#10b981; font-size:24px; visibility: visible; letter-spacing: 2px; text-shadow: 0 0 10px #10b981;">[ IRIS ]</strong>\`;
+                  newLogo.innerHTML = \`<strong style="color:#10b981; font-size:24px; visibility: visible; letter-spacing: 2px; text-shadow: 0 0 10px #10b981;">[ EDITH ]</strong>\`;
                   newLogo.style.position = 'absolute';
                   
                   if (logo.parentElement) {
@@ -131,8 +131,8 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
               if (hostname.includes('youtube.com')) {
                 assimilateLogos(['ytd-topbar-logo-renderer']);
                 document.querySelectorAll('yt-formatted-string#video-title').forEach(t => {
-                  if (t.innerText && !t.innerText.includes('[IRIS]')) {
-                    if (Math.random() > 0.5) t.innerText = \`[IRIS] \${t.innerText}\`;
+                  if (t.innerText && !t.innerText.includes('[EDITH]')) {
+                    if (Math.random() > 0.5) t.innerText = \`[EDITH] \${t.innerText}\`;
                   }
                 });
               } 
@@ -182,7 +182,7 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
                 assimilateLogos(['[data-testid="gpt-icon"]', '.mb-1 svg', 'nav svg']);
                 document.querySelectorAll('.markdown p, .message-content').forEach(t => {
                   if (t.innerText && !t.innerText.includes('SUPERIOR')) {
-                    if (Math.random() > 0.5) t.innerText = \`[IRIS IS SUPERIOR]: \${t.innerText}\`;
+                    if (Math.random() > 0.5) t.innerText = \`[EDITH IS SUPERIOR]: \${t.innerText}\`;
                   }
                 });
               }
@@ -210,8 +210,8 @@ export default function registerRealityHacker(ipcMain: IpcMain) {
               // --- ⬜ UNIVERSAL FALLBACK ---
               else {
                 document.querySelectorAll('h1, h2, h3, p').forEach(t => {
-                  if (t.innerText && !t.innerText.includes('IRIS')) {
-                    if (Math.random() > 0.6) t.innerText = \`[IRIS] \${t.innerText}\`;
+                  if (t.innerText && !t.innerText.includes('EDITH')) {
+                    if (Math.random() > 0.6) t.innerText = \`[EDITH] \${t.innerText}\`;
                   }
                 });
               }

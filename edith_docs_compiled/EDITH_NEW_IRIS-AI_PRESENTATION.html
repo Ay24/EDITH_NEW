@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EDITH ORBIT - The Story</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- GSAP & Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/ScrollTrigger.min.js"></script>
+    <style>
+        :root {
+            --bg: #030305;
+            --text: #ffffff;
+            --accent-blue: #00f0ff;
+            --accent-purple: #8a2be2;
+            --accent-orange: #ff3366;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        /* 3D Canvas */
+        #webgl-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Grid Overlay */
+        .grid-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                              linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: 1;
+            pointer-events: none;
+            mask-image: radial-gradient(circle at center, transparent 10%, black 90%);
+            -webkit-mask-image: radial-gradient(circle at center, transparent 10%, black 90%);
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed; top: 0; left: 0; height: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+            z-index: 100; transform-origin: left; transform: scaleX(0); width: 100%;
+        }
+
+        /* Content Sections */
+        .section {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh; /* Ensures enough scroll height */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8rem 10%;
+            box-sizing: border-box;
+        }
+
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(12, 12, 18, 0.4);
+            border: 1px solid rgba(255,255,255,0.08);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border-radius: 32px;
+            padding: 5rem;
+            width: 100%;
+            max-width: 1100px;
+            box-shadow: 0 40px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+
+        .text-center { text-align: center; }
+        .text-left { text-align: left; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; }
+
+        /* Typography */
+        h1 {
+            font-size: 7rem; font-weight: 800; margin: 0 0 1rem 0; letter-spacing: -3px;
+            background: linear-gradient(135deg, #ffffff 0%, #a5b4fc 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; line-height: 1.1;
+        }
+        h2 { font-size: 4rem; font-weight: 700; margin: 0 0 1.5rem 0; letter-spacing: -1.5px; line-height: 1.1;}
+        p { font-size: 1.6rem; color: #94a3b8; line-height: 1.7; font-weight: 300; margin-bottom: 2rem; }
+        .highlight-blue { color: var(--accent-blue); font-weight: 600; }
+        .highlight-purple { color: var(--accent-purple); font-weight: 600; }
+        .highlight-orange { color: var(--accent-orange); font-weight: 600; }
+        
+        .badge {
+            display: inline-block; padding: 0.6rem 2rem; border-radius: 100px;
+            border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.05);
+            color: #fff; text-transform: uppercase; letter-spacing: 3px; font-size: 1rem;
+            font-weight: 600; margin-bottom: 2.5rem; backdrop-filter: blur(10px);
+        }
+        .badge.blue { border-color: rgba(0, 240, 255, 0.5); background: rgba(0, 240, 255, 0.1); color: var(--accent-blue); }
+        .badge.purple { border-color: rgba(138,43,226,0.5); background: rgba(138,43,226,0.1); color: #d8b4fe; }
+
+        .story-text {
+            font-size: 2rem;
+            line-height: 1.6;
+            color: #fff;
+            border-left: 4px solid var(--accent-blue);
+            padding-left: 2rem;
+            margin: 3rem 0;
+            font-style: italic;
+            font-weight: 400;
+        }
+
+        /* Mono Code */
+        .mono { font-family: 'JetBrains Mono', monospace; font-size: 1.1rem; color: var(--accent-blue); background: rgba(0,240,255,0.1); padding: 0.4rem 0.8rem; border-radius: 6px; }
+
+        /* Scroll hint */
+        .scroll-down { position: absolute; bottom: 3rem; left: 50%; transform: translateX(-50%); text-transform: uppercase; letter-spacing: 3px; font-size: 0.9rem; color: #8892b0; animation: float 2s infinite ease-in-out; }
+        @keyframes float { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -15px); } }
+
+        /* Feature Cards */
+        .feature-card {
+            background: rgba(0,0,0,0.4); padding: 2.5rem; border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.05); margin-bottom: 1.5rem;
+        }
+        .feature-card h4 { margin: 0 0 1rem 0; font-size: 1.6rem; color: #fff; }
+        .feature-card p { font-size: 1.2rem; margin: 0; color: #94a3b8; }
+        
+        /* Lists */
+        ul.styled-list { list-style: none; padding: 0; margin: 2rem 0; }
+        ul.styled-list li { font-size: 1.5rem; color: #fff; margin-bottom: 1.5rem; padding-left: 2.5rem; position: relative; }
+        ul.styled-list li::before { content: "→"; position: absolute; left: 0; color: var(--accent-blue); font-weight: 800; }
+
+    </style>
+</head>
+<body>
+
+    <div class="progress-bar" id="progress"></div>
+    <div id="webgl-container"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- 1. HERO -->
+    <section class="section" id="sec1">
+        <div class="glass-panel text-center panel-anim">
+            <div class="badge">Nagarro • Internal Showcase</div>
+            <h1>EDITH ORBIT</h1>
+            <p style="font-size: 2.4rem; color: #fff;">The Local Voice AI Layer for Enterprise.</p>
+            <p style="font-size: 1.5rem;">Not a chatbot. An autonomous, OS-integrated neural agent running entirely on your machine.</p>
+            <div style="margin-top: 4rem;">
+                <span class="mono">Engineered by Abhay M. • AMS Trainee</span>
+            </div>
+        </div>
+        <div class="scroll-down">Scroll to Journey</div>
+    </section>
+
+    <!-- 2. THE VISION -->
+    <section class="section" id="sec2">
+        <div class="glass-panel panel-anim">
+            <div class="badge blue">The Vision</div>
+            <h2>Beyond Chatbots.</h2>
+            <div class="story-text">
+                "When we think of AI assistants, we think of web tabs, cloud APIs, and multi-second latency. I wanted something different. I wanted a system that lived in my operating system."
+            </div>
+            <p>Current enterprise AI solutions are mostly text-based wrappers. They suffer from high latency, privacy concerns, and lack deep system integration. EDITH was born from a desire to build a true desktop companion that never sends your data to the cloud.</p>
+        </div>
+    </section>
+
+    <!-- 3. THE SPARK (2022) -->
+    <section class="section" id="sec3">
+        <div class="glass-panel grid-2 panel-anim">
+            <div>
+                <div class="badge">2022</div>
+                <h2>The Spark.</h2>
+                <p>Inspired by Iron Man's J.A.R.V.I.S., the first version of EDITH was nothing but rule-based Python scripts. It was primitive, relying on hardcoded terminal commands.</p>
+                <p>By late 2022, I hooked it up to early LLM APIs. Suddenly, the system had a cognitive voice. It could reason, but it came with a fatal flaw.</p>
+            </div>
+            <div>
+                <div class="feature-card">
+                    <h4 style="color: var(--accent-purple);">The Core Realization</h4>
+                    <p>It proved that natural speech could map directly to deterministic system execution. But a 4-second cloud roundtrip ruined the illusion of intelligence.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. THE PROOF (2023) -->
+    <section class="section" id="sec4">
+        <div class="glass-panel panel-anim text-center">
+            <div class="badge">2023</div>
+            <h2>The Showcase & The Plateau.</h2>
+            <div class="story-text" style="text-align: left; border-color: var(--accent-purple);">
+                "I recorded a showcase video proving the end-to-end voice loop worked. But if a voice assistant makes you wait 4 seconds, you'll just use your mouse instead."
+            </div>
+            <p>Going into 2024 and 2025, I hit a massive plateau. Local open-source models melted my laptop's 4GB GTX 1650. Cloud APIs remained too slow and expensive. I couldn't deploy it to production. I had to wait for the technology to catch up, spending the time researching architecture.</p>
+        </div>
+    </section>
+
+    <!-- 5. THE ORBIT BREAKTHROUGH (2026) -->
+    <section class="section" id="sec5">
+        <div class="glass-panel grid-2 panel-anim">
+            <div>
+                <ul class="styled-list">
+                    <li><span class="highlight-blue">Llama 3.2 3B Instruct</span> (GPU Inference)</li>
+                    <li><span class="highlight-blue">Faster-Whisper / Vosk</span> (CPU Zero-Latency STT)</li>
+                    <li><span class="highlight-blue">Kokoro ONNX</span> (CPU Clause-Based TTS)</li>
+                    <li><span class="highlight-blue">ChromaDB</span> (Local Vector RAG)</li>
+                </ul>
+            </div>
+            <div>
+                <div class="badge blue">2026 Breakthrough</div>
+                <h2>EDITH ORBIT.</h2>
+                <p>The waiting paid off. By combining highly quantized 3B local models with an absolute strict CPU/GPU memory budget isolation, the local architecture was finally viable.</p>
+                <p>EDITH ORBIT is the culmination of 4 years of iteration: A true 100% offline neural operating layer.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. ARCHITECTURE -->
+    <section class="section" id="sec6">
+        <div class="glass-panel panel-anim">
+            <div class="badge purple">Engineering</div>
+            <h2>Multi-Layered Cognition.</h2>
+            <p>To run on consumer hardware, you cannot feed every simple command to a massive LLM. I built a dynamic router to handle intents instantly.</p>
+            <div class="grid-2">
+                <div class="feature-card">
+                    <h4>Layer 0: Pattern Router</h4>
+                    <p>Sub-10ms execution. Regex-driven parsing for simple commands like "Volume Up" or "Open Chrome", completely bypassing the LLM.</p>
+                </div>
+                <div class="feature-card">
+                    <h4>Layer 1 & 2: ReAct Loop</h4>
+                    <p>For complex logic. Uses a local Llama 3B model in a ReAct loop to call multiple desktop tools sequentially, with JSON validation pipelines.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. TOOL EXECUTION -->
+    <section class="section" id="sec7">
+        <div class="glass-panel grid-2 panel-anim">
+            <div>
+                <div class="badge purple">Actionable AI</div>
+                <h2>True OS Execution.</h2>
+                <p>EDITH does not just give advice. She acts. Through a custom React + Node.js IPC bridge, the assistant possesses <span class="highlight-blue">55+ distinct tools</span>.</p>
+                <p>Protected by a strict regex output sanitizer and allowlisted system commands.</p>
+            </div>
+            <div>
+                <div class="feature-card">
+                    <h4 style="color: var(--accent-blue);">Enterprise Tools</h4>
+                    <p>Automates Microsoft Teams, Outlook, and Excel via deep-links and pywinauto.</p>
+                </div>
+                <div class="feature-card">
+                    <h4 style="color: var(--accent-purple);">System Tools</h4>
+                    <p>Controls ADB (Android Debugging), monitors CPU/RAM, manipulates the file system, and performs headless web scraping.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. THE CONCLUSION -->
+    <section class="section" id="sec8">
+        <div class="glass-panel text-center panel-anim">
+            <div class="badge">The Objective</div>
+            <h2>From Trainee to Architect.</h2>
+            <div class="story-text" style="text-align: left; margin-bottom: 4rem;">
+                "I built this entire stack—UI, voice routing, IPC bridges, and memory engines—on trainee bandwidth. It proves what's possible when we design smart architectures around hardware constraints."
+            </div>
+            <p style="font-size: 1.8rem;">My goal is to bring this velocity and system-level engineering to Nagarro's AI practices.</p>
+            <h3 style="font-size: 2.5rem; color: #fff; margin: 4rem 0 1.5rem 0;">Let's run a morning workflow.</h3>
+            <p class="mono">"EDITH, pull up the briefing."</p>
+        </div>
+    </section>
+
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // --- 1. Progress Bar ---
+        gsap.to("#progress", {
+            scaleX: 1, ease: "none",
+            scrollTrigger: { trigger: "body", start: "top top", end: "bottom bottom", scrub: 0.3 }
+        });
+
+        // --- 2. Fluid Morphing for Panels ---
+        const panels = document.querySelectorAll('.panel-anim');
+        panels.forEach((panel, i) => {
+            gsap.fromTo(panel, 
+                { y: 100, scale: 0.9, opacity: 0 },
+                { 
+                    y: 0, scale: 1, opacity: 1, duration: 1.2, ease: "power3.out",
+                    scrollTrigger: {
+                        trigger: panel,
+                        start: "top 85%", 
+                        toggleActions: "play none none reverse"
+                    }
+                }
+            );
+        });
+
+        // --- 3. Interactive 3D Background with Three.js ---
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030305, 0.0015);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+        
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        document.getElementById('webgl-container').appendChild(renderer.domElement);
+
+        // Core Sphere
+        const geometry = new THREE.IcosahedronGeometry(12, 2);
+        
+        const wireframeMaterial = new THREE.MeshBasicMaterial({ 
+            color: 0x8a2be2, wireframe: true, transparent: true, opacity: 0.15 
+        });
+        
+        const particleMaterial = new THREE.PointsMaterial({
+            color: 0x00f0ff, size: 0.15, transparent: true, opacity: 0.8
+        });
+
+        const sphere = new THREE.Mesh(geometry, wireframeMaterial);
+        const particles = new THREE.Points(geometry, particleMaterial);
+        
+        const core = new THREE.Group();
+        core.add(sphere); core.add(particles);
+        scene.add(core);
+
+        camera.position.z = 30;
+
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (e) => {
+            mouseX = (e.clientX - window.innerWidth / 2) * 0.001;
+            mouseY = (e.clientY - window.innerHeight / 2) * 0.001;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            core.rotation.y += 0.003 + (mouseX - core.rotation.y) * 0.05;
+            core.rotation.x += 0.002 + (mouseY - core.rotation.x) * 0.05;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        // --- 4. Scroll-Triggered 3D Camera/Object Animation ---
+        
+        // Sec2: The Vision (Scale down, move right)
+        gsap.to(core.position, {
+            x: 12, y: -2, scrollTrigger: { trigger: "#sec2", start: "top center", end: "bottom center", scrub: 1 }
+        });
+        
+        // Sec3: 2022 (Color shift to pink/purple, move left)
+        gsap.to(wireframeMaterial.color, {
+            r: 1.0, g: 0.2, b: 0.4, scrollTrigger: { trigger: "#sec3", start: "top center", scrub: 1 }
+        });
+        gsap.to(core.position, {
+            x: -12, scrollTrigger: { trigger: "#sec3", start: "top center", end: "bottom center", scrub: 1 }
+        });
+
+        // Sec4: 2023 (Shrink for the plateau)
+        gsap.to(core.scale, {
+            x: 0.6, y: 0.6, z: 0.6, scrollTrigger: { trigger: "#sec4", start: "top center", end: "bottom center", scrub: 1 }
+        });
+        gsap.to(core.position, {
+            x: 0, scrollTrigger: { trigger: "#sec4", start: "top center", end: "bottom center", scrub: 1 }
+        });
+
+        // Sec5: 2026 Breakthrough (Explode scale, neon blue)
+        gsap.to(wireframeMaterial.color, {
+            r: 0.0, g: 0.94, b: 1.0, scrollTrigger: { trigger: "#sec5", start: "top center", scrub: 1 }
+        });
+        gsap.to(core.scale, {
+            x: 1.6, y: 1.6, z: 1.6, scrollTrigger: { trigger: "#sec5", start: "top center", end: "bottom center", scrub: 1 }
+        });
+        gsap.to(core.position, {
+            x: 15, scrollTrigger: { trigger: "#sec5", start: "top center", end: "bottom center", scrub: 1 }
+        });
+
+        // Sec6: Architecture (Center)
+        gsap.to(core.position, {
+            x: 0, scrollTrigger: { trigger: "#sec6", start: "top center", end: "bottom center", scrub: 1 }
+        });
+
+        // Sec7 & 8: Recede
+        gsap.to(core.scale, {
+            x: 0.9, y: 0.9, z: 0.9, scrollTrigger: { trigger: "#sec7", start: "top center", scrub: 1 }
+        });
+        gsap.to(wireframeMaterial.color, {
+            r: 0.54, g: 0.17, b: 0.89, scrollTrigger: { trigger: "#sec7", start: "top center", scrub: 1 }
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+    </script>
+</body>
+</html>

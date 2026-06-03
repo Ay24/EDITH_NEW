@@ -147,7 +147,7 @@ const PhoneView = ({ glassPanel }: { glassPanel?: string }) => {
     } catch (e) {}
 
     if (isStreaming.current) {
-      requestAnimationFrame(startScreenStream)
+      setTimeout(startScreenStream, 800) // Rate-limit ADB — rAF floods IPC
     }
   }
 
@@ -158,14 +158,16 @@ const PhoneView = ({ glassPanel }: { glassPanel?: string }) => {
   }
 
   useEffect(() => {
-    let interval: any
+    let telemetryInterval: any
+    let notifInterval: any
     if (status === 'connected') {
-      interval = setInterval(() => {
-        fetchTelemetry()
-        checkNotifications()
-      }, 3000)
+      telemetryInterval = setInterval(() => fetchTelemetry(), 5000)
+      notifInterval = setInterval(() => checkNotifications(), 8000)
     }
-    return () => clearInterval(interval)
+    return () => {
+      clearInterval(telemetryInterval)
+      clearInterval(notifInterval)
+    }
   }, [status])
 
   if (status !== 'connected' && uiMode === 'history') {
@@ -565,7 +567,7 @@ const PhoneView = ({ glassPanel }: { glassPanel?: string }) => {
 
           <div className="mb-6 p-4 bg-purple-500/5 border border-purple-500/20 rounded-xl">
             <p className="text-[10px] text-purple-400 font-mono leading-relaxed text-center">
-              IRIS is listening via the primary neural audio interface. Voice commands for app
+              EDITH is listening via the primary neural audio interface. Voice commands for app
               execution are online.
             </p>
           </div>

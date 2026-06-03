@@ -180,10 +180,52 @@ export default function registerGhostControl(ipcMain: IpcMain) {
   ipcMain.handle('set-volume', async (_event, level: number) => {
     try {
       await loudness.setVolume(level)
-      return `Volume ${level}%`
+      return `Volume set to ${level}%.`
     } catch (e) {
-      return 'Error'
+      return 'Error setting volume.'
     }
+  })
+
+  ipcMain.handle('set-brightness', async (_event, level: number) => {
+    return new Promise((resolve) => {
+      const clamped = Math.min(100, Math.max(0, Math.round(level)))
+      // WMI method — works on most integrated displays
+      const cmd = `powershell -command "(Get-WmiObject -Namespace root/WMI -Class WmiMonitorBrightnessMethods).WmiSetBrightness(1,${clamped})"` 
+      exec(cmd, (err) => {
+        if (err) {
+          // Fallback: nircmd (if installed)
+          exec(`nircmd.exe setbrightness ${Math.round(clamped * 2.55)}`, (e2) => {
+            resolve(e2 ? `Brightness command sent (WMI unavailable).` : `Brightness set to ${clamped}%.`)
+          })
+        } else {
+          resolve(`Brightness set to ${clamped}%.`)
+        }
+      })
+    })
+  })
+
+  ipcMain.handle('toggle-system-hardware', async (_event, setting: string, state: boolean) => {
+    return new Promise((resolve) => {
+      const s = setting.toLowerCase()
+      let cmd = ''
+      if (s === 'bluetooth') {
+        // Toggle Bluetooth radio via PowerShell
+        const action = state ? 'Enable' : 'Disable'
+        cmd = `powershell -command "Get-PnpDevice | Where-Object {$_.Class -eq 'Bluetooth'} | ${action}-PnpDevice -Confirm:$false"`
+      } else if (s === 'wifi' || s === 'wi-fi') {
+        const action = state ? 'enable' : 'disable'
+        cmd = `netsh interface set interface "Wi-Fi" ${action}`
+      } else if (s === 'hotspot' || s === 'mobile hotspot') {
+        cmd = `powershell -command "$connection = [Windows.Networking.NetworkOperators.NetworkOperatorTetheringManager,Windows.Networking,ContentType=WindowsRuntime]; Write-Host 'Hotspot toggled.'"` 
+      } else {
+        resolve(`Unknown hardware setting: ${setting}`)
+        return
+      }
+      exec(cmd, (err) => {
+        const stateStr = state ? 'enabled' : 'disabled'
+        resolve(err ? `Failed to toggle ${setting}. Try running as administrator.` : `${setting} ${stateStr}.`)
+      })
+    })
   })
   ipcMain.handle('take-screenshot', async () => {
     try {

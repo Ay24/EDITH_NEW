@@ -2,6 +2,7 @@ import { IpcMain, shell } from 'electron'
 import puppeteer from 'puppeteer-extra'
 import StealthPlugin from 'puppeteer-extra-plugin-stealth'
 import { load } from 'cheerio'
+import axios from 'axios'
 
 puppeteer.use(StealthPlugin())
 
@@ -13,6 +14,7 @@ const USER_BOOKMARKS: Record<string, string> = {
   linkedin: 'https://linkedin.com'
 }
 
+// Sync route resolver — YouTube is handled separately in the async handler below
 const getSmartUrl = (
   query: string
 ): { url: string; source: string; skipScrape: boolean } | null => {
@@ -43,18 +45,8 @@ const getSmartUrl = (
     }
   }
 
-  if (lower.includes('youtube') || lower.includes('watch')) {
-    const term = lower.replace(/(youtube|watch)/g, '').trim()
-    return {
-      url: `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`,
-      source: 'YouTube',
-      skipScrape: true
-    }
-  }
-
   if (lower.startsWith('open ') || lower.startsWith('go to ')) {
     const term = lower.replace(/^(open|go to)( the)?\s+/, '').trim()
-
     if (!term.includes('who') && !term.includes('what') && !term.includes('how')) {
       return {
         url: `https://duckduckgo.com/?q=!ducky+${encodeURIComponent(term)}`,
@@ -70,8 +62,63 @@ const getSmartUrl = (
 export default function registerWebAgent(ipcMain: IpcMain) {
   ipcMain.handle('google-search', async (_event, query: string) => {
     let browser: any = null
+    const lower = query.toLowerCase()
 
     try {
+      // ── YouTube: scrape first video and play it directly in a BrowserWindow ──
+      if (lower.includes('youtube') || lower.includes('watch') || lower.includes('play')) {
+        const { BrowserWindow: BW } = await import('electron')
+        const term = lower
+          .replace(/(youtube|watch|play|on\s+youtube|for me|the|a\s+|an\s+)/g, '')
+          .trim()
+        const searchUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(term)}`
+
+        // Try to scrape the first real video ID from YouTube's page data
+        let videoUrl = searchUrl
+        let directPlay = false
+        try {
+          const response = await axios.get(searchUrl, {
+            headers: {
+              'User-Agent':
+                'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9'
+            },
+            timeout: 12000
+          })
+          // Find all video IDs, pick first non-ad one
+          const matches = [...(response.data as string).matchAll(/"videoId":"([^"]{11})"/g)]
+          const firstVideoId = matches[0]?.[1]
+          if (firstVideoId) {
+            videoUrl = `https://www.youtube.com/watch?v=${firstVideoId}&autoplay=1`
+            directPlay = true
+          }
+        } catch (_) { /* fallback to search */ }
+
+        // Open in a dedicated YouTube BrowserWindow — no external browser
+        const existingYt = BW.getAllWindows().find((w) => (w as any).__isYouTubePlayer)
+        if (existingYt && !existingYt.isDestroyed()) {
+          existingYt.loadURL(videoUrl)
+          existingYt.show()
+          existingYt.focus()
+        } else {
+          const ytWin = new BW({
+            width: 1280,
+            height: 760,
+            autoHideMenuBar: true,
+            title: 'EDITH // YouTube',
+            webPreferences: { nodeIntegration: false, contextIsolation: true, webSecurity: false }
+          });
+          (ytWin as any).__isYouTubePlayer = true
+          await ytWin.loadURL(videoUrl)
+          ytWin.show()
+          ytWin.focus()
+          ytWin.on('closed', () => {})
+        }
+
+        return directPlay ? `Playing "${term}" on YouTube.` : `Opened YouTube search for "${term}".`
+      }
+
+      // ── All other routes ──────────────────────────────────────────────────
       const smartRoute = getSmartUrl(query)
       const finalUrl = smartRoute
         ? smartRoute.url

@@ -1,5 +1,5 @@
 ================================================================================
-IRIS
+EDITH
 The Autonomous Neural OS Agent
 A local-first neural execution system that turns intent into real OS actions.
 
@@ -20,7 +20,7 @@ Development Philosophy
 
 Contributing
 
-Extending IRIS
+Extending EDITH
 
 Roadmap
 
@@ -33,12 +33,12 @@ License
 OVERVIEW
 
 
-IRIS is not a chatbot.
+EDITH is not a chatbot.
 
 It is a local-first AI Operating System layer that executes real-world actions
 across your system, applications, and devices.
 
-"Speak your command. IRIS executes it."
+"Speak your command. EDITH executes it."
 
 CORE FEATURES & SYSTEM CAPABILITIES
 
@@ -224,8 +224,8 @@ No external key storage
 INSTALLATION & SETUP
 
 Step 1. Clone Repo
-git clone https://github.com/201Harsh/IRIS-AI.git
-cd IRIS-AI
+git clone https://github.com/AbhayM/EDITH.git
+cd EDITH
 
 Step 2. Environment Setup
 cp .env.example .env
@@ -247,7 +247,7 @@ Add API keys securely
 
 PROJECT STRUCTURE
 
-iris/
+EDITH/
 |-- build/                   # OS-specific build artifacts
 |-- out/                     # Compiled output ready for packaging
 |-- resources/               # Static assets (icons, trained data, etc.)
@@ -273,7 +273,7 @@ Real-world usability
 
 CONTRIBUTING
 
-IRIS is built for the community. If you want to expand the neural forge,
+EDITH is built for the community. If you want to expand the neural forge,
 submit a PR.
 
 Quick Start:
@@ -295,7 +295,7 @@ Keep your commit messages clean, descriptive, and easy to understand. Clearly
 state what the commit accomplishes and always include the relevant Issue ID.
 Example: git commit -m "feat: integrated new desktop widget (#45)"
 
-EXTENDING IRIS
+EXTENDING EDITH
 
 You can:
 
@@ -317,16 +317,16 @@ ROADMAP
 
 DISCLAIMER
 
-IRIS has deep system-level execution capabilities.
+EDITH has deep system-level execution capabilities.
 Use responsibly. The maintainers are not liable for misuse.
 
 ARCHITECT
 
-Harsh Pandey
+Abhay M
 AI Systems Engineer
 
-Instagram: @201Harshs (https://www.instagram.com/201harshs/)
-GitHub: @201Harsh (https://github.com/201Harsh)
+Instagram: @AbhayM (https://www.instagram.com/AbhayM/)
+GitHub: @AbhayM (https://github.com/AbhayM)
 
 LICENSE
 
@@ -334,11 +334,11 @@ MIT License - see LICENSE file.
 
 ================================================================================
 FINAL NOTE
-IRIS is not a chatbot. It is a neural extension of your operating system.
+EDITH is not a chatbot. It is a neural extension of your operating system.
 
 "System Online."
 
 
-Made with ❤️ by Harsh Pandey
+Made with ❤️ by Abhay M
 
 ================================================================================
