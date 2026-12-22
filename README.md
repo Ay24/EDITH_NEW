@@ -1,6 +1,5 @@
 <div align="center">
 
-![EDITH Neural OS Documentation Banner](./assets/banner.jpeg)
 
 ## The Autonomous Neural OS Agent
 
